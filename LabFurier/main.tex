@@ -37,11 +37,11 @@
 {\large Señales y Sistemas I (2026-2) --- Docente: Ing. Freddy Alexander Velandia Vivas}}
 
 \author{
-\IEEEauthorblockN{Nombre Apellido Autor 1}
+\IEEEauthorblockN{Juan José Tobar Álvarez}
 \IEEEauthorblockA{\textit{Depto. de Ing. Eléctrica y Electrónica}\\
 \textit{Universidad Nacional de Colombia}\\
 Bogotá D.C., Colombia\\
-autor1@unal.edu.co}
+jutobara@unal.edu.co}
 \and
 \IEEEauthorblockN{Nombre Apellido Autor 2}
 \IEEEauthorblockA{\textit{Depto. de Ing. Eléctrica y Electrónica}\\
@@ -121,9 +121,9 @@ En el análisis de señales de red eléctrica, la desviación respecto a una sin
 Se empleó un generador de funciones con impedancia de salida configurada en alta impedancia (\textit{High-Z}) conectado al Canal 1 (CH1) de un osciloscopio digital en acoplamiento DC ($1\text{ M}\Omega$). Las configuraciones y capturas digitales exportadas fueron:
 
 \begin{enumerate}
-    \item \textbf{Onda cuadrada (\texttt{cuadrada\_1khz\_50\%\_4vpp\_normal.csv}):} Generada a $f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$ ($V_p = 2\text{ V}$), ciclo de trabajo del $50\%$ y offset $0\text{ V}$. Se adquirieron $N = 10\,000$ muestras con intervalo $\Delta t = 0.8\ \mu\text{s}$ ($f_s = 1.25\text{ MHz}$), cubriendo exactamente $8.0\text{ ms}$ ($8$ periodos completos, $\Delta f = 125\text{ Hz}$).
-    \item \textbf{Onda triangular (\texttt{migueltriangular.csv}):} Configurada con los mismos parámetros ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$, simetría $50\%$, offset $0\text{ V}$). Se capturaron $N = 1\,000$ muestras con $\Delta t = 10\ \mu\text{s}$ ($f_s = 100\text{ kHz}$), abarcando exactamente $10.0\text{ ms}$ ($10$ periodos completos, $\Delta f = 100\text{ Hz}$).
-    \item \textbf{Señal de red eléctrica (\texttt{singtrans.csv}):} Adquirida en el secundario de un transformador conectado a la red de $60\text{ Hz}$. Se registraron $N = 1\,000$ muestras con $\Delta t = 200\ \mu\text{s}$ ($f_s = 5\text{ kHz}$), totalizando $200.0\text{ ms}$ ($12$ periodos exactos, $\Delta f = 5\text{ Hz}$).
+    \item \textbf{Onda cuadrada (\texttt{Cuadrada1khz4vppNormal.csv}):} Generada a $f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$ ($V_p = 2\text{ V}$), ciclo de trabajo del $50\%$ y offset $0\text{ V}$. Se adquirieron $N = 10\,000$ muestras con intervalo $\Delta t = 0.8\ \mu\text{s}$ ($f_s = 1.25\text{ MHz}$), cubriendo exactamente $8.0\text{ ms}$ ($8$ periodos completos, $\Delta f = 125\text{ Hz}$).
+    \item \textbf{Onda triangular (\texttt{SenalTriangular.csv}):} Configurada con los mismos parámetros ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$, simetría $50\%$, offset $0\text{ V}$). Se capturaron $N = 1\,000$ muestras con $\Delta t = 10\ \mu\text{s}$ ($f_s = 100\text{ kHz}$), abarcando exactamente $10.0\text{ ms}$ ($10$ periodos completos, $\Delta f = 100\text{ Hz}$).
+    \item \textbf{Señal de red eléctrica (\texttt{SingTrans.csv}):} Adquirida en el secundario de un transformador conectado a la red de $60\text{ Hz}$. Se registraron $N = 1\,000$ muestras con $\Delta t = 200\ \mu\text{s}$ ($f_s = 5\text{ kHz}$), totalizando $200.0\text{ ms}$ ($12$ periodos exactos, $\Delta f = 5\text{ Hz}$).
 \end{enumerate}
 
 El procesamiento numérico, el cálculo de la FFT unilateral, la verificación de errores relativos y la generación de gráficas se realizaron en Python (\texttt{NumPy}, \texttt{Pandas} y \texttt{Matplotlib}).
