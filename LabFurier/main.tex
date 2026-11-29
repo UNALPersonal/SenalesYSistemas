@@ -1,0 +1,327 @@
+\documentclass[conference,spanish]{IEEEtran}
+
+% Paquetes esenciales
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{cite}
+\usepackage{float}
+\usepackage{url}
+\usepackage{hyperref}
+
+\graphicspath{{./}{./Figuras/}{./Figuras/Graficas/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\sisetup{
+    output-decimal-marker = {.},
+    per-mode = symbol
+}
+
+\begin{document}
+
+% =====================================================================
+% PORTADA / ENCABEZADO IEEE PARA TRES AUTORES
+% =====================================================================
+\title{Análisis Espectral y Validación Experimental mediante Series de Fourier y Transformada Rápida de Fourier (FFT)\\
+{\large Señales y Sistemas I (2026-2) --- Docente: Ing. Freddy Alexander Velandia Vivas}}
+
+\author{
+\IEEEauthorblockN{Nombre Apellido Autor 1}
+\IEEEauthorblockA{\textit{Depto. de Ing. Eléctrica y Electrónica}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá D.C., Colombia\\
+autor1@unal.edu.co}
+\and
+\IEEEauthorblockN{Nombre Apellido Autor 2}
+\IEEEauthorblockA{\textit{Depto. de Ing. Eléctrica y Electrónica}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá D.C., Colombia\\
+autor2@unal.edu.co}
+\and
+\IEEEauthorblockN{Nombre Apellido Autor 3}
+\IEEEauthorblockA{\textit{Depto. de Ing. Eléctrica y Electrónica}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá D.C., Colombia\\
+autor3@unal.edu.co}
+}
+
+\maketitle
+
+% =====================================================================
+% RESUMEN Y PALABRAS CLAVE
+% =====================================================================
+\begin{abstract}
+En este informe se presenta la caracterización temporal y espectral de señales periódicas reales mediante la Transformada Rápida de Fourier (FFT), contrastando las mediciones obtenidas en el laboratorio con los resultados teóricos de la Serie de Fourier y validaciones computacionales. Se analizaron tres señales adquiridas en formato digital (\texttt{.csv}) desde el osciloscopio: una onda cuadrada simétrica ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$), una onda triangular simétrica ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$) y la señal de red eléctrica de $60\text{ Hz}$ obtenida del secundario de un transformador. Los resultados experimentales exhiben errores relativos inferiores al $0.35\%$ en los primeros cinco armónicos impares de la onda cuadrada y menores al $2.9\%$ en la onda triangular, verificando el decaimiento asintótico $1/k$ frente a $1/k^2$. Para la señal de red se cuantificó una Distorsión Armónica Total (THD) del $4.36\%$, dominada por el tercer armónico ($180\text{ Hz}$). Adicionalmente, se evalúan computacionalmente el fenómeno de Gibbs, la fuga espectral bajo ventaneo Rectangular y Hanning, y la conservación de potencia tras un filtrado pasa-bajos ideal.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Análisis espectral, Distorsión Armónica Total (THD), Fenómeno de Gibbs, FFT, Fuga espectral, Series de Fourier.
+\end{IEEEkeywords}
+
+% =====================================================================
+% I. INTRODUCCIÓN
+% =====================================================================
+\section{Introducción}
+El análisis de señales en el dominio de la frecuencia constituye una herramienta fundamental en la ingeniería eléctrica y electrónica, ya que permite descomponer señales periódicas y aperiódicas en sus componentes sinusoidales elementales \cite{oppenheim}. Mediante la Serie de Fourier y su contraparte numérica eficiente, la Transformada Rápida de Fourier (FFT), es posible diagnosticar la calidad de energía en redes eléctricas, caracterizar la respuesta de filtros y predecir el ancho de banda requerido en sistemas de comunicaciones.
+
+La presente práctica corresponde a la primera parte del laboratorio de Fourier de la asignatura \textit{Señales y Sistemas I} (2026-2), enfocada en la adquisición experimental y validación computacional de espectros reales. Por restricciones de tiempo durante la sesión experimental ---y en concordancia con las indicaciones del docente--- el estudio en laboratorio abarcó la caracterización completa de la onda cuadrada, la onda triangular y la señal de red eléctrica a través de un transformador reductor, omitiendo la captura del tren de pulsos de ciclo de trabajo variable. A partir de los archivos de datos crudos exportados del osciloscopio (\texttt{.csv}), se reconstruyeron las gráficas temporales y espectrales de forma computacional para garantizar precisión cuantitativa y presentación técnica rigurosa.
+
+% =====================================================================
+% II. MARCO TEÓRICO
+% =====================================================================
+\section{Marco Teórico}
+
+\subsection{Series de Fourier de Señales Periódicas}
+Toda señal periódica $x(t)$ de periodo fundamental $T_0 = 1/f_0$ que satisfaga las condiciones de Dirichlet puede expresarse mediante su Serie de Fourier trigonométrica:
+\begin{equation}
+x(t) = a_0 + \sum_{k=1}^{\infty} \left[ a_k \cos(2\pi k f_0 t) + b_k \sin(2\pi k f_0 t) \right]
+\end{equation}
+
+Para una \textbf{onda cuadrada simétrica} de amplitud pico $V_p$, ciclo de trabajo del $50\%$ y nivel DC nulo, la señal presenta simetría impar y de media onda, anulando todos los armónicos pares. Sus amplitudes pico teóricas para $k$ impar son:
+\begin{equation}
+A_{k,\text{cuad}} = \frac{4 V_p}{\pi k}, \quad k = 1, 3, 5, \dots
+\label{eq:sq_amp}
+\end{equation}
+
+Por su parte, una \textbf{onda triangular simétrica} de igual amplitud pico $V_p$ y valor medio nulo es continua en todo su dominio (aunque su primera derivada presenta discontinuidades de salto), lo que produce un decaimiento espectral cuadrático más rápido:
+\begin{equation}
+A_{k,\text{tri}} = \frac{8 V_p}{\pi^2 k^2}, \quad k = 1, 3, 5, \dots
+\label{eq:tri_amp}
+\end{equation}
+
+\subsection{Transformada Rápida de Fourier y Escala en $\text{dBV}_{\text{rms}}$}
+Dada una secuencia muestreada $x[n]$ de longitud $N$ adquirida a frecuencia de muestreo $f_s$, la Transformada Discreta de Fourier (DFT) calculada mediante el algoritmo FFT entrega un espectro con resolución frecuencial $\Delta f = f_s / N$. La amplitud pico unilateral $A_k$ de cada componente armónico se obtiene normalizando la magnitud de la FFT como $A_k = (2/N)|X[k]|$ para $k > 0$. Para comparar directamente con la lectura del osciloscopio en escala logarítmica, se convierte a decibelios respecto a $1\text{ V}_{\text{rms}}$:
+\begin{equation}
+M_k\ [\text{dBV}_{\text{rms}}] = 20 \log_{10}\left( \frac{A_k}{\sqrt{2}} \right)
+\label{eq:dbv}
+\end{equation}
+
+\subsection{Distorsión Armónica Total (THD)}
+En el análisis de señales de red eléctrica, la desviación respecto a una sinusoide pura de $60\text{ Hz}$ causada por cargas no lineales se cuantifica mediante la Distorsión Armónica Total (THD):
+\begin{equation}
+\text{THD}\ [\%] = \frac{\sqrt{\sum_{k=2}^{K} A_k^2}}{A_1} \times 100\%
+\label{eq:thd}
+\end{equation}
+
+% =====================================================================
+% III. METODOLOGÍA EXPERIMENTAL
+% =====================================================================
+\section{Metodología Experimental}
+Se empleó un generador de funciones con impedancia de salida configurada en alta impedancia (\textit{High-Z}) conectado al Canal 1 (CH1) de un osciloscopio digital en acoplamiento DC ($1\text{ M}\Omega$). Las configuraciones y capturas digitales exportadas fueron:
+
+\begin{enumerate}
+    \item \textbf{Onda cuadrada (\texttt{cuadrada\_1khz\_50\%\_4vpp\_normal.csv}):} Generada a $f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$ ($V_p = 2\text{ V}$), ciclo de trabajo del $50\%$ y offset $0\text{ V}$. Se adquirieron $N = 10\,000$ muestras con intervalo $\Delta t = 0.8\ \mu\text{s}$ ($f_s = 1.25\text{ MHz}$), cubriendo exactamente $8.0\text{ ms}$ ($8$ periodos completos, $\Delta f = 125\text{ Hz}$).
+    \item \textbf{Onda triangular (\texttt{migueltriangular.csv}):} Configurada con los mismos parámetros ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$, simetría $50\%$, offset $0\text{ V}$). Se capturaron $N = 1\,000$ muestras con $\Delta t = 10\ \mu\text{s}$ ($f_s = 100\text{ kHz}$), abarcando exactamente $10.0\text{ ms}$ ($10$ periodos completos, $\Delta f = 100\text{ Hz}$).
+    \item \textbf{Señal de red eléctrica (\texttt{singtrans.csv}):} Adquirida en el secundario de un transformador conectado a la red de $60\text{ Hz}$. Se registraron $N = 1\,000$ muestras con $\Delta t = 200\ \mu\text{s}$ ($f_s = 5\text{ kHz}$), totalizando $200.0\text{ ms}$ ($12$ periodos exactos, $\Delta f = 5\text{ Hz}$).
+\end{enumerate}
+
+El procesamiento numérico, el cálculo de la FFT unilateral, la verificación de errores relativos y la generación de gráficas se realizaron en Python (\texttt{NumPy}, \texttt{Pandas} y \texttt{Matplotlib}).
+
+% =====================================================================
+% IV. RESULTADOS Y ANÁLISIS EXPERIMENTAL
+% =====================================================================
+\section{Resultados y Análisis Experimental}
+
+\subsection{Parte I: Caracterización de la Onda Cuadrada}
+A partir de los datos exportados de la onda cuadrada se midió un voltaje pico a pico de $4.061\text{ V}$, un valor RMS de $1.994\text{ V}$ y un valor medio (offset DC residual) de $-22.6\text{ mV}$. La Fig.~\ref{fig:cuadrada} muestra la señal en el dominio del tiempo y su espectro unilateral en $\text{dBV}_{\text{rms}}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{fig1_cuadrada_tiempo_fft.png}
+    \caption{Onda cuadrada experimental ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$) reconstruida a partir de los datos \texttt{.csv} del osciloscopio: (arriba) dominio del tiempo y (abajo) espectro unilateral FFT.}
+    \label{fig:cuadrada}
+\end{figure}
+
+El Cuadro~\ref{tab:cuadrada} compara los valores teóricos obtenidos mediante \eqref{eq:sq_amp} frente a los valores experimentales extraídos de la FFT para los primeros nueve armónicos ($k = 1, \dots, 9$).
+
+\begin{table}[H]
+\centering
+\caption{Comparación teórica y experimental de armónicos para la onda cuadrada ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$).}
+\label{tab:cuadrada}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$k$ & $f_{\text{teo}}$ & $A_{k,\text{teo}}$ & $f_{\text{med}}$ & $M_{\text{med}}$ & $A_{k,\text{exp}}$ & Error Rel. \\
+    & [kHz] & [V] & [kHz] & [dBV] & [V] & [\%] \\
+\midrule
+1 & 1.0 & 2.5465 & 1.000 & \phantom{-}5.08 & 2.5388 & 0.30 \\
+2 & 2.0 & 0.0000 & 2.000 & -77.93 & 0.0002 & --- \\
+3 & 3.0 & 0.8488 & 3.000 & -4.46 & 0.8460 & 0.33 \\
+4 & 4.0 & 0.0000 & 4.000 & -84.86 & 0.0001 & --- \\
+5 & 5.0 & 0.5093 & 5.000 & -8.90 & 0.5075 & 0.35 \\
+6 & 6.0 & 0.0000 & 6.000 & -75.47 & 0.0002 & --- \\
+7 & 7.0 & 0.3638 & 7.000 & -11.81 & 0.3629 & 0.25 \\
+8 & 8.0 & 0.0000 & 8.000 & -85.05 & 0.0001 & --- \\
+9 & 9.0 & 0.2829 & 9.000 & -13.99 & 0.2826 & 0.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La concordancia entre teoría y experimento es sobresaliente: todos los armónicos impares presentan errores relativos entre $0.10\%$ y $0.35\%$, mientras que los armónicos pares quedan suprimidos al piso de ruido por debajo de $-75\text{ dBV}_{\text{rms}}$ ($< 0.3\text{ mV}$).
+
+\subsection{Parte II: Análisis Espectral de la Onda Triangular}
+Para la onda triangular experimental se registró un voltaje pico a pico de $4.011\text{ V}$, un valor RMS de $1.151\text{ V}$ (cercano al valor teórico $V_p/\sqrt{3} = 1.155\text{ V}$) y un offset residual de $-10.9\text{ mV}$. La Fig.~\ref{fig:triangular} presenta su forma de onda y espectro FFT, y el Cuadro~\ref{tab:triangular} resume la comparación cuantitativa de los armónicos impares según \eqref{eq:tri_amp}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{fig2_triangular_tiempo_fft.png}
+    \caption{Onda triangular experimental ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$) reconstruida desde el archivo \texttt{.csv}: (arriba) dominio del tiempo y (abajo) espectro unilateral FFT.}
+    \label{fig:triangular}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparación teórica y experimental de armónicos impares para la onda triangular ($f_0 = 1\text{ kHz}$, $4\text{ V}_{\text{pp}}$).}
+\label{tab:triangular}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$k$ & $f_{\text{teo}}$ & $A_{k,\text{teo}}$ & $f_{\text{med}}$ & $M_{\text{med}}$ & $A_{k,\text{exp}}$ & Error Rel. \\
+    & [kHz] & [V] & [kHz] & [dBV] & [V] & [\%] \\
+\midrule
+1 & 1.0 & 1.6211 & 1.000 & \phantom{-}1.16 & 1.6154 & 0.35 \\
+3 & 3.0 & 0.1801 & 3.000 & -17.88 & 0.1805 & 0.22 \\
+5 & 5.0 & 0.0648 & 5.000 & -26.71 & 0.0653 & 0.78 \\
+7 & 7.0 & 0.0331 & 7.000 & -32.37 & 0.0340 & 2.89 \\
+9 & 9.0 & 0.0200 & 9.000 & -36.89 & 0.0202 & 1.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Se observa claramente una caída mucho más pronunciada de las amplitudes respecto a la onda cuadrada: mientras el noveno armónico de la cuadrada cae a $-13.99\text{ dBV}$, en la triangular desciende hasta $-36.89\text{ dBV}$. El ligero incremento del error en $k=7$ ($2.89\%$) se debe a la menor relación señal a ruido (SNR) y a la cuantización vertical de 8 bits del osciloscopio sobre amplitudes del orden de decenas de milivoltios.
+
+\subsection{Parte III: Análisis Espectral de la Señal de Red ($60\text{ Hz}$)}
+La señal capturada en el secundario del transformador presentó una amplitud pico a pico de $94.10\text{ V}$, un valor RMS total de $32.66\text{ V}$ y una frecuencia fundamental exacta de $60.0\text{ Hz}$. La Fig.~\ref{fig:red} y el Cuadro~\ref{tab:red} detallan su composición armónica hasta $k=9$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{fig3_red_tiempo_fft.png}
+    \caption{Señal de red eléctrica ($f_0 = 60\text{ Hz}$) adquirida mediante transformador: (arriba) forma de onda temporal con ligero achatamiento en los picos y (abajo) espectro FFT mostrando armónicos impares dominantes.}
+    \label{fig:red}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Componentes armónicas experimentales de la señal de red eléctrica ($f_0 = 60\text{ Hz}$).}
+\label{tab:red}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$k$ & $f_{\text{med}}$ [Hz] & $A_{k,\text{exp}}$ [V] & $V_{\text{rms}}$ [V] & $M_{\text{med}}$ [dBV] & $A_k/A_1$ [\%] \\
+\midrule
+1 & \phantom{0}60.0 & 46.0766 & 32.5811 & \phantom{-}30.26 & 100.00 \\
+2 & 120.0 & \phantom{0}0.0492 & \phantom{0}0.0348 & -29.18 & \phantom{00}0.11 \\
+3 & 180.0 & \phantom{0}1.9197 & \phantom{0}1.3574 & \phantom{-0}2.65 & \phantom{00}4.17 \\
+4 & 240.0 & \phantom{0}0.0431 & \phantom{0}0.0305 & -30.32 & \phantom{00}0.09 \\
+5 & 300.0 & \phantom{0}0.3102 & \phantom{0}0.2193 & -13.18 & \phantom{00}0.67 \\
+6 & 360.0 & \phantom{0}0.0141 & \phantom{0}0.0100 & -40.02 & \phantom{00}0.03 \\
+7 & 420.0 & \phantom{0}0.4271 & \phantom{0}0.3020 & -10.40 & \phantom{00}0.93 \\
+8 & 480.0 & \phantom{0}0.0087 & \phantom{0}0.0062 & -44.22 & \phantom{00}0.02 \\
+9 & 540.0 & \phantom{0}0.2645 & \phantom{0}0.1870 & -14.56 & \phantom{00}0.57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El análisis evidencia un tercer armónico prominente ($180\text{ Hz}$) equivalente al $4.17\%$ de la fundamental, seguido del séptimo ($0.93\%$), quinto ($0.67\%$) y noveno ($0.57\%$). Estos armónicos impares son característicos del achatamiento de los picos de tensión provocado por fuentes conmutadas, rectificadores de diodos conectados a la red del laboratorio y la leve saturación magnética del núcleo del transformador. Aplicando \eqref{eq:thd} hasta el noveno armónico se obtiene $\text{THD} = 4.36\%$, un valor acorde con la operación real de redes de baja tensión y por debajo del límite del $5\%$ recomendado por el estándar IEEE 519.
+
+% =====================================================================
+% V. VALIDACIÓN COMPUTACIONAL Y PREGUNTAS ORIENTADORAS
+% =====================================================================
+\section{Validación Computacional y Discusión}
+
+\subsection{Simetría y Paridad}
+Aunque una onda cuadrada ideal con ciclo de trabajo del $50\%$ anula exactamente los armónicos pares ($A_{2k} = 0$), en la práctica aparecen pequeños picos residuales (en nuestros datos entre $-75.5\text{ dBV}$ y $-85.1\text{ dBV}$). Físicamente, este fenómeno se origina por: (i) desviaciones mínimas del ciclo de trabajo respecto al $50\%$ exacto ($D = 0.5 \pm \epsilon$), que rompen la simetría de media onda; (ii) asimetría entre los tiempos de subida ($t_r$) y bajada ($t_f$) de la etapa de salida del generador; (iii) no linealidades de la etapa analógica frontal y error de cuantización del ADC del osciloscopio; y (iv) un leve desajuste de offset DC ($-22.6\text{ mV}$ medidos).
+
+\subsection{Velocidad de Convergencia Espectral}
+Comparando la razón $A_1 / A_5$ entre ambas formas de onda:
+\begin{itemize}
+    \item \textbf{Onda cuadrada:} Teóricamente $A_1/A_5 = 5.000$; experimentalmente se obtuvo $2.5388 / 0.5075 = 5.003$ ($14.0\text{ dB}$ de atenuación).
+    \item \textbf{Onda triangular:} Teóricamente $A_1/A_5 = 5^2 = 25.000$; experimentalmente se obtuvo $1.6154 / 0.0653 = 24.720$ ($27.9\text{ dB}$ de atenuación).
+\end{itemize}
+
+Matemáticamente, si una señal periódica y sus derivadas hasta el orden $m-1$ son continuas, pero su derivada de orden $m$ presenta discontinuidades de salto finito (lo que implica impulsos de Dirac en la derivada de orden $m+1$), al integrar por partes los coeficientes de Fourier se demuestra que su envolvente decae asintóticamente como $\mathcal{O}(1/k^{m+1})$. La onda cuadrada es discontinua en la propia señal ($m=0$), por lo que decae como $1/k$; la onda triangular es continua pero su primera derivada tiene saltos ($m=1$), por lo que decae como $1/k^2$, convergiendo mucho más rápido.
+
+\subsection{Fuga Espectral y Ventaneo}
+Cuando la ventana de adquisición temporal no abarca un número entero exacto de periodos $T_0$, la extensión periódica implícita de la DFT introduce una discontinuidad artificial en los bordes del registro. En el dominio de la frecuencia, esto equivale a convolucionar el espectro real con la función $\text{sinc}$ de la ventana rectangular, ensanchando los lóbulos principales y elevando significativamente los lóbulos laterales (\textit{spectral leakage}), lo que puede enmascarar armónicos débiles adyacentes.
+
+Para verificarlo sobre nuestros datos experimentales, la Fig.~\ref{fig:fuga} compara la FFT de la onda cuadrada truncada a $7.5$ periodos ($9\,375$ muestras) usando ventana Rectangular y ventana Hanning frente a la captura coherente de $8.0$ periodos exactos. Mientras la ventana rectangular eleva el piso de fuga por encima de $-25\text{ dBV}$ entre armónicos, la ventana Hanning atenúa suavemente los extremos a cero y reduce los lóbulos laterales en más de $30\text{ dB}$ (llevando los valles a $-60\text{ dBV}$), a cambio de un ligero ensanchamiento del lóbulo principal.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{fig5_fuga_espectral.png}
+    \caption{Comparación del efecto de fuga espectral sobre los datos reales de la onda cuadrada: $7.5$ periodos con ventana Rectangular y ventana Hanning frente a $8.0$ periodos exactos.}
+    \label{fig:fuga}
+\end{figure}
+
+\subsection{Fenómeno de Gibbs}
+A partir de la síntesis computacional de la onda cuadrada ($V_p = 2\text{ V}$) mostrada en la parte superior de la Fig.~\ref{fig:gibbs}, se midió el valor pico máximo en las vecindades de la discontinuidad:
+\begin{itemize}
+    \item Para $N = 15$ armónicos: $x_{\max} = 2.3606\text{ V}$, lo que representa un sobrepico (\textit{overshoot}) del $9.01\%$ respecto a la altura total del salto ($2V_p = 4\text{ V}$), o equivalentemente $18.03\%$ respecto a la amplitud pico $V_p$.
+    \item Para $N = 99$ armónicos: $x_{\max} = 2.3580\text{ V}$, correspondiente a un sobrepico del $8.95\%$ del salto total ($17.90\%$ respecto a $V_p$).
+\end{itemize}
+
+Este sobrepico \textbf{no desaparece} al incrementar indefinidamente el número de armónicos ($N \to \infty$). Debido a que la convergencia de la Serie de Fourier cerca de una discontinuidad de salto no es uniforme, el pico máximo se acerca cada vez más al instante de transición, pero su amplitud converge al límite teórico dado por la constante de Wilbraham-Gibbs ($\approx 8.949\%$ del salto total).
+
+\subsection{Ancho de Banda y Transmisión}
+Si la onda cuadrada de $1\text{ kHz}$ ($V_p = 2\text{ V}$) atraviesa un canal pasa-bajos ideal con frecuencia de corte $f_c = 5.5\text{ kHz}$, únicamente se transmiten sin atenuación los armónicos impares $k = 1, 3, 5$ ($1$, $3$ y $5\text{ kHz}$), obteniéndose la forma de onda suavizada de la parte inferior de la Fig.~\ref{fig:gibbs}.
+
+Por el teorema de Parseval, la potencia promedio total de la onda cuadrada ideal (normalizada sobre $1\ \Omega$) es $P_{\text{total}} = V_p^2 = 4.000\text{ W}$. La potencia aportada por cada armónico transmitido es $P_k = A_k^2 / 2$:
+\begin{align*}
+P_1 &= \frac{(2.5465)^2}{2} = 3.2423\text{ W}\ (81.06\%), \\
+P_3 &= \frac{(0.8488)^2}{2} = 0.3603\text{ W}\ (9.01\%), \\
+P_5 &= \frac{(0.5093)^2}{2} = 0.1297\text{ W}\ (3.24\%).
+\end{align*}
+Sumando estas contribuciones se obtiene $P_{\text{salida}} = 3.7322\text{ W}$, por lo que el canal conserva exactamente el $\mathbf{93.31\%}$ de la potencia promedio total de la señal original.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{fig4_gibbs_y_filtro.png}
+    \caption{Simulación computacional: (arriba) síntesis de Fourier truncada mostrando el fenómeno de Gibbs para $N=3, 15, 99$ y (abajo) respuesta de la onda cuadrada tras un filtro pasa-bajos ideal con $f_c = 5.5\text{ kHz}$.}
+    \label{fig:gibbs}
+\end{figure}
+
+% =====================================================================
+% VI. IMPLEMENTACIÓN EN MATLAB (PARTE II)
+% =====================================================================
+\section{Implementación en MATLAB}
+\textit{[Espacio reservado para integrar la segunda parte del informe correspondiente al diseño de la interfaz gráfica interactiva asignada en MATLAB, sus parámetros de control y resultados de simulación.]}
+
+% =====================================================================
+% VII. CONCLUSIONES
+% =====================================================================
+\section{Conclusiones}
+\begin{enumerate}
+    \item La extracción y análisis directo de los datos crudos (\texttt{.csv}) del osciloscopio permitió validar con alta precisión la teoría de Series de Fourier: los errores relativos de los armónicos impares fueron inferiores al $0.35\%$ en la onda cuadrada y menores al $2.9\%$ en la onda triangular.
+    \item Se comprobó experimentalmente que la suavidad temporal dicta la tasa de decaimiento espectral, reflejada en una razón experimental $A_1/A_5$ de $5.003$ para la onda cuadrada ($1/k$) frente a $24.720$ para la onda triangular ($1/k^2$).
+    \item El análisis espectral de la señal de red de $60\text{ Hz}$ evidenció una distorsión armónica total $\text{THD} = 4.36\%$, concentrada principalmente en el tercer armónico ($180\text{ Hz}$, $4.17\%$), producto de cargas no lineales en la instalación eléctrica y la magnetización del transformador.
+    \item Las validaciones computacionales confirmaron la persistencia del fenómeno de Gibbs en torno al $8.95\%$ del salto total, la eficacia de la ventana Hanning para mitigar la fuga espectral en capturas no coherentes y la conservación del $93.31\%$ de la potencia promedio de la onda cuadrada dentro de un ancho de banda de $5.5\text{ kHz}$.
+\end{enumerate}
+
+% =====================================================================
+% REFERENCIAS
+% =====================================================================
+\begin{thebibliography}{3}
+
+\bibitem{oppenheim}
+A.~V.~Oppenheim, A.~S.~Willsky, y S.~H.~Nawab, \textit{Señales y Sistemas}, 2.ª ed., Pearson Educación, 1998.
+
+\bibitem{mathworks}
+MathWorks, ``Signal Generation and Visualization,'' \textit{Signal Processing Toolbox Documentation}. [En línea]. Disponible en: \url{https://la.mathworks.com/help/signal/ug/signal-generation-and-visualization.html}
+
+\bibitem{ieee519}
+IEEE Std 519-2022, ``IEEE Standard for Harmonic Control in Electric Power Systems,'' Institute of Electrical and Electronics Engineers, 2022.
+
+\end{thebibliography}
+
+\end{document}
